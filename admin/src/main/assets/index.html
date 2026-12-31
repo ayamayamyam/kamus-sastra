@@ -37,7 +37,7 @@ async function ambil(){
 }
 function tampil(){
   const q=cari.value.trim().toLowerCase();daftar.textContent="";
-  if(!q)return;
+  
   data.filter(x=>x.t.toLowerCase().includes(q)).slice(0,30).forEach(x=>{
     const b=document.createElement("button");b.textContent=x.t+" — "+(x.d||"").slice(0,60);
     b.onclick=()=>isi(x);daftar.appendChild(b);
