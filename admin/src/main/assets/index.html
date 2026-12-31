@@ -101,4 +101,14 @@ hapus.hidden=mode!=="hapus"||!pilih;
 batal.hidden=!pilih;
 }
 atur();
+const buat=n=>document.createElement(n);
+const layar=buat("div"),kotak=buat("div"),teks=buat("p"),oke=buat("button");
+layar.style.cssText="position:fixed;inset:0;background:#000c;display:none;align-items:center;justify-content:center;padding:24px;z-index:9";
+kotak.style.cssText="width:100%;background:#3a2718;border:1px solid #cfa871;border-radius:16px;padding:20px;text-align:center";
+oke.textContent="OK";oke.onclick=()=>{layar.style.display="none"};
+kotak.appendChild(teks);kotak.appendChild(oke);layar.appendChild(kotak);document.body.appendChild(layar);
+const pesanLayar=(isiPesan,selesai)=>{teks.textContent=isiPesan;oke.hidden=!selesai;layar.style.display="flex"};
+const ubahLama=ubah;
+ubah=async(p,a)=>{pesanLayar("Mohon tunggu, sedang mengirim...",false);await ubahLama(p,a);
+const h=status.textContent;pesanLayar(h.startsWith("Berhasil")?h+". Tunggu beberapa menit sampai perubahan muncul di aplikasi Kamus.":"Gagal. "+h,true)};
 </script>
