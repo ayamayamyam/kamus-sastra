@@ -20,7 +20,13 @@ public class MainActivity extends Activity {
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
         s.setAllowFileAccess(true);
-        web.setWebViewClient(new WebViewClient());
+        web.setWebViewClient(new WebViewClient(){
+            @Override public boolean shouldOverrideUrlLoading(WebView v,String u){
+                if(!u.startsWith("http"))return false;
+                try{startActivity(new android.content.Intent(android.content.Intent.ACTION_VIEW,android.net.Uri.parse(u)));}catch(Exception e){}
+                return true;
+            }
+        });
         setContentView(web);
         if (b == null) web.loadUrl("file:///android_asset/index.html");
         else web.restoreState(b);
