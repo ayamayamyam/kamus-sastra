@@ -1,50 +1,85 @@
 <!DOCTYPE html>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<style>body{font-family:sans-serif;padding:16px}input,textarea,button{width:100%;box-sizing:border-box;padding:12px;margin:6px 0;font-size:16px}</style>
+<style>
+body{margin:0;padding:16px;background:#2a1c11;color:#f4e4ca;font-family:sans-serif}
+h2{margin:4px 0 12px}
+input,textarea,button{width:100%;box-sizing:border-box;padding:12px;margin:5px 0;font-size:16px;border-radius:12px;border:1px solid #cfa871;background:#3a2718;color:#f4e4ca;font-family:inherit}
+button{background:#8a5c30;font-weight:bold}
+#daftar{max-height:35vh;overflow:auto}
+#daftar button{text-align:left;background:#4a3322;font-weight:normal}
+#hapus{background:#8b2f24}
+details{margin-bottom:8px}
+</style>
 <h2>Admin Kamus</h2>
+<details id="akun"><summary>Pengaturan akun</summary>
 <input id="repo" placeholder="username/nama-repo"><input id="token" type="password" placeholder="Token GitHub">
-<input id="t" placeholder="Istilah"><textarea id="d" placeholder="Arti"></textarea><textarea id="c" placeholder="Contoh"></textarea>
-<button id="kirim">Kirim</button><button id="hapus">Hapus istilah</button><p id="status"></p>
+<button id="muat">Simpan dan muat</button></details>
+<p id="status"></p>
+<input id="cari" placeholder="Cari kata untuk diedit atau dihapus">
+<div id="daftar"></div>
+<h3 id="judul">Tambah kata</h3>
+<input id="t" placeholder="Istilah"><textarea id="d" rows="4" placeholder="Arti"></textarea><textarea id="c" rows="3" placeholder="Contoh (boleh kosong)"></textarea>
+<button id="simpan">Simpan</button>
+<button id="hapus" hidden>Hapus</button>
+<button id="batal" hidden>Batal / kata baru</button>
 <script>
 repo.value=localStorage.repo||"__REPO__";token.value=localStorage.token||"";
+let data=[],pilih=null,yakin=false,sibuk=false;
 const dari=b=>new TextDecoder().decode(Uint8Array.from(atob(b.replace(/\s/g,"")),x=>x.charCodeAt(0)));
 const ke=s=>{let o="";new TextEncoder().encode(s).forEach(n=>o+=String.fromCharCode(n));return btoa(o)};
-kirim.onclick=async()=>{
-const T=t.value.trim(),A=d.value.trim();
-if(!repo.value||!token.value||!T||!A){status.textContent="Lengkapi repo, token, istilah, dan arti.";return}
-localStorage.repo=repo.value.trim();localStorage.token=token.value.trim();
-kirim.disabled=true;status.textContent="Mengirim...";
-try{
-const url="https://api.github.com/repos/"+localStorage.repo+"/contents/data.json";
-const h={Authorization:"Bearer "+localStorage.token};
-const r=await fetch(url+"?ref=main",{headers:h,cache:"no-store"});
-if(!r.ok)throw Error("Gagal membaca ("+r.status+")");
-const f=await r.json(),data=JSON.parse(dari(f.content));
-if(data.some(x=>x.t.toLowerCase()===T.toLowerCase()))throw Error("Istilah sudah ada.");
-data.push({t:T,d:A,c:c.value.trim(),p:0});
-const u=await fetch(url,{method:"PUT",headers:h,body:JSON.stringify({message:"Tambah: "+T,content:ke(JSON.stringify(data,null,1)+"\n"),sha:f.sha,branch:"main"})});
-if(!u.ok)throw Error("Gagal menyimpan ("+u.status+")");
-status.textContent="Berhasil: "+T;t.value=d.value=c.value="";
-}catch(e){status.textContent=e.message}
-kirim.disabled=false};
-let yakin="";
-hapus.onclick=async()=>{
-const T=t.value.trim().toLowerCase();
-if(!repo.value||!token.value||!T){status.textContent="Isi repo, token, dan istilah.";return}
-localStorage.repo=repo.value.trim();localStorage.token=token.value.trim();
-hapus.disabled=true;
-try{
-const url="https://api.github.com/repos/"+localStorage.repo+"/contents/data.json";
-const h={Authorization:"Bearer "+localStorage.token};
-const r=await fetch(url+"?ref=main",{headers:h,cache:"no-store"});
-if(!r.ok)throw Error("Gagal membaca ("+r.status+")");
-const f=await r.json(),data=JSON.parse(dari(f.content));
-const kena=data.filter(x=>x.t.toLowerCase()===T);
-if(!kena.length)throw Error("Istilah tidak ditemukan. Tulis persis seperti di kamus.");
-if(yakin!==T){yakin=T;throw Error("Akan menghapus "+kena.length+" entri: "+kena.map(x=>x.t+" = "+x.d).join("; ")+". Tekan Hapus sekali lagi jika yakin.")}
-const u=await fetch(url,{method:"PUT",headers:h,body:JSON.stringify({message:"Hapus: "+kena[0].t,content:ke(JSON.stringify(data.filter(x=>x.t.toLowerCase()!==T),null,1)+"\n"),sha:f.sha,branch:"main"})});
-if(!u.ok)throw Error("Gagal menghapus ("+u.status+")");
-yakin="";t.value="";status.textContent="Terhapus: "+kena[0].t;
-}catch(e){status.textContent=e.message}
-hapus.disabled=false};
+const url=()=>"https://api.github.com/repos/"+repo.value.trim()+"/contents/data.json";
+const kepala=()=>({Authorization:"Bearer "+token.value.trim()});
+async function ambil(){
+  const r=await fetch(url()+"?ref=main",{headers:kepala(),cache:"no-store"});
+  if(!r.ok)throw Error("Gagal membaca data ("+r.status+"). Cek repo dan token.");
+  const f=await r.json();return{sha:f.sha,isi:JSON.parse(dari(f.content))};
+}
+function tampil(){
+  const q=cari.value.trim().toLowerCase();daftar.textContent="";
+  if(!q)return;
+  data.filter(x=>x.t.toLowerCase().includes(q)).slice(0,30).forEach(x=>{
+    const b=document.createElement("button");b.textContent=x.t+" — "+(x.d||"").slice(0,60);
+    b.onclick=()=>isi(x);daftar.appendChild(b);
+  });
+}
+function isi(x){
+  pilih=x;yakin=false;
+  t.value=x?x.t:"";d.value=x?x.d||"":"";c.value=x?x.c||"":"";
+  judul.textContent=x?"Edit: "+x.t:"Tambah kata";
+  hapus.textContent="Hapus";hapus.hidden=batal.hidden=!x;
+  cari.value="";tampil();
+}
+async function muatData(){
+  if(!token.value.trim()){akun.open=true;status.textContent="Isi token dulu.";return}
+  status.textContent="Memuat...";
+  try{data=(await ambil()).isi;localStorage.repo=repo.value.trim();localStorage.token=token.value.trim();akun.open=false;status.textContent=data.length+" kata dimuat.";tampil()}
+  catch(e){akun.open=true;status.textContent=e.message}
+}
+async function ubah(pesan,aksi){
+  if(sibuk)return;sibuk=true;status.textContent="Mengirim...";
+  try{
+    const f=await ambil(),list=f.isi;
+    const i=pilih?list.findIndex(x=>x.t===pilih.t&&x.d===pilih.d&&x.c===pilih.c):-1;
+    if(pilih&&i<0)throw Error("Kata ini sudah berubah di GitHub. Tekan Simpan dan muat, lalu pilih lagi.");
+    aksi(list,i);
+    const u=await fetch(url(),{method:"PUT",headers:kepala(),body:JSON.stringify({message:pesan,content:ke(JSON.stringify(list,null,1)+"\n"),sha:f.sha,branch:"main"})});
+    if(!u.ok)throw Error("Gagal menyimpan ("+u.status+")");
+    data=list;isi(null);status.textContent="Berhasil. "+pesan;
+  }catch(e){status.textContent=e.message}
+  sibuk=false;
+}
+simpan.onclick=()=>{
+  const T=t.value.trim(),A=d.value.trim(),C=c.value.trim();
+  if(!T||!A){status.textContent="Istilah dan arti wajib diisi.";return}
+  return ubah((pilih?"Edit: ":"Tambah: ")+T,(list,i)=>{
+    if(list.some((x,n)=>n!==i&&x.t.toLowerCase()===T.toLowerCase()&&(!pilih||T.toLowerCase()!==pilih.t.toLowerCase())))throw Error("Istilah sudah ada. Cari lalu edit.");
+    const baru={...(i<0?{p:0}:list[i]),t:T,d:A,c:C};
+    if(i<0)list.push(baru);else list[i]=baru;
+  });
+};
+hapus.onclick=()=>{
+  if(!yakin){yakin=true;hapus.textContent="Yakin hapus “"+pilih.t+"”? Tekan lagi";return}
+  return ubah("Hapus: "+pilih.t,(list,i)=>list.splice(i,1));
+};
+batal.onclick=()=>isi(null);cari.oninput=tampil;muat.onclick=muatData;muatData();
 </script>
