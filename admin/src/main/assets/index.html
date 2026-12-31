@@ -4,7 +4,7 @@
 <h2>Admin Kamus</h2>
 <input id="repo" placeholder="username/nama-repo"><input id="token" type="password" placeholder="Token GitHub">
 <input id="t" placeholder="Istilah"><textarea id="d" placeholder="Arti"></textarea><textarea id="c" placeholder="Contoh"></textarea>
-<button id="kirim">Kirim</button><p id="status"></p>
+<button id="kirim">Kirim</button><button id="hapus">Hapus istilah</button><p id="status"></p>
 <script>
 repo.value=localStorage.repo||"__REPO__";token.value=localStorage.token||"";
 const dari=b=>new TextDecoder().decode(Uint8Array.from(atob(b.replace(/\s/g,"")),x=>x.charCodeAt(0)));
@@ -27,4 +27,24 @@ if(!u.ok)throw Error("Gagal menyimpan ("+u.status+")");
 status.textContent="Berhasil: "+T;t.value=d.value=c.value="";
 }catch(e){status.textContent=e.message}
 kirim.disabled=false};
+let yakin="";
+hapus.onclick=async()=>{
+const T=t.value.trim().toLowerCase();
+if(!repo.value||!token.value||!T){status.textContent="Isi repo, token, dan istilah.";return}
+localStorage.repo=repo.value.trim();localStorage.token=token.value.trim();
+hapus.disabled=true;
+try{
+const url="https://api.github.com/repos/"+localStorage.repo+"/contents/data.json";
+const h={Authorization:"Bearer "+localStorage.token};
+const r=await fetch(url+"?ref=main",{headers:h,cache:"no-store"});
+if(!r.ok)throw Error("Gagal membaca ("+r.status+")");
+const f=await r.json(),data=JSON.parse(dari(f.content));
+const kena=data.filter(x=>x.t.toLowerCase()===T);
+if(!kena.length)throw Error("Istilah tidak ditemukan. Tulis persis seperti di kamus.");
+if(yakin!==T){yakin=T;throw Error("Akan menghapus "+kena.length+" entri: "+kena.map(x=>x.t+" = "+x.d).join("; ")+". Tekan Hapus sekali lagi jika yakin.")}
+const u=await fetch(url,{method:"PUT",headers:h,body:JSON.stringify({message:"Hapus: "+kena[0].t,content:ke(JSON.stringify(data.filter(x=>x.t.toLowerCase()!==T),null,1)+"\n"),sha:f.sha,branch:"main"})});
+if(!u.ok)throw Error("Gagal menghapus ("+u.status+")");
+yakin="";t.value="";status.textContent="Terhapus: "+kena[0].t;
+}catch(e){status.textContent=e.message}
+hapus.disabled=false};
 </script>
