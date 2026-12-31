@@ -2,6 +2,7 @@ name: Build APK
 on:
   push:
     branches: [main]
+    paths-ignore: ['data.json']
   workflow_dispatch:
 concurrency:
   group: build-apk
@@ -20,17 +21,23 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: 8.9
+      - name: Isi alamat repo
+        run: |
+          sed -i "s#__URL_DATA__#https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/main/data.json#" app/src/main/assets/index.html
+          sed -i "s#__REPO__#${GITHUB_REPOSITORY}#" admin/src/main/assets/index.html
       - name: Build APK
         run: gradle assembleDebug --no-daemon
       - name: Rename APK
-        run: cp app/build/outputs/apk/debug/app-debug.apk kamus-sastra.apk
+        run: |
+          cp app/build/outputs/apk/debug/app-debug.apk kamus-sastra.apk
+          cp admin/build/outputs/apk/debug/admin-debug.apk admin-kamus.apk
       - uses: actions/upload-artifact@v4
         with:
           name: kamus-sastra-apk
-          path: kamus-sastra.apk
+          path: "*.apk"
       - name: Publish release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: build-${{ github.run_number }}
           name: Kamus Sastra build ${{ github.run_number }}
-          files: kamus-sastra.apk
+          files: "*.apk"

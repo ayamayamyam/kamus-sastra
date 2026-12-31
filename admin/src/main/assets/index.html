@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<style>body{font-family:sans-serif;padding:16px}input,textarea,button{width:100%;box-sizing:border-box;padding:12px;margin:6px 0;font-size:16px}</style>
+<h2>Admin Kamus</h2>
+<input id="repo" placeholder="username/nama-repo"><input id="token" type="password" placeholder="Token GitHub">
+<input id="t" placeholder="Istilah"><textarea id="d" placeholder="Arti"></textarea><textarea id="c" placeholder="Contoh"></textarea>
+<button id="kirim">Kirim</button><p id="status"></p>
+<script>
+repo.value=localStorage.repo||"__REPO__";token.value=localStorage.token||"";
+const dari=b=>new TextDecoder().decode(Uint8Array.from(atob(b.replace(/\s/g,"")),x=>x.charCodeAt(0)));
+const ke=s=>{let o="";new TextEncoder().encode(s).forEach(n=>o+=String.fromCharCode(n));return btoa(o)};
+kirim.onclick=async()=>{
+const T=t.value.trim(),A=d.value.trim();
+if(!repo.value||!token.value||!T||!A){status.textContent="Lengkapi repo, token, istilah, dan arti.";return}
+localStorage.repo=repo.value.trim();localStorage.token=token.value.trim();
+kirim.disabled=true;status.textContent="Mengirim...";
+try{
+const url="https://api.github.com/repos/"+localStorage.repo+"/contents/data.json";
+const h={Authorization:"Bearer "+localStorage.token};
+const r=await fetch(url+"?ref=main",{headers:h,cache:"no-store"});
+if(!r.ok)throw Error("Gagal membaca ("+r.status+")");
+const f=await r.json(),data=JSON.parse(dari(f.content));
+if(data.some(x=>x.t.toLowerCase()===T.toLowerCase()))throw Error("Istilah sudah ada.");
+data.push({t:T,d:A,c:c.value.trim(),p:0});
+const u=await fetch(url,{method:"PUT",headers:h,body:JSON.stringify({message:"Tambah: "+T,content:ke(JSON.stringify(data,null,1)+"\n"),sha:f.sha,branch:"main"})});
+if(!u.ok)throw Error("Gagal menyimpan ("+u.status+")");
+status.textContent="Berhasil: "+T;t.value=d.value=c.value="";
+}catch(e){status.textContent=e.message}
+kirim.disabled=false};
+</script>
