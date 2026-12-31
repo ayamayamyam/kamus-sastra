@@ -83,4 +83,22 @@ hapus.onclick=()=>{
   return ubah("Hapus: "+pilih.t,(list,i)=>list.splice(i,1));
 };
 batal.onclick=()=>isi(null);cari.oninput=tampil;muat.onclick=muatData;segar.onclick=muatData;muatData();
+let mode="tambah";
+const tab=document.createElement("div");tab.style.display="flex";tab.style.gap="6px";
+const tombol=["Tambah","Edit","Hapus"].map(n=>{const b=document.createElement("button");b.textContent=n;b.onclick=()=>{mode=n.toLowerCase();status.textContent="";isi(null)};tab.appendChild(b);return b});
+document.querySelector("h2").after(tab);
+const isiLama=isi;
+isi=x=>{isiLama(x);atur()};
+function atur(){
+tombol.forEach(b=>b.style.background=b.textContent.toLowerCase()===mode?"#c8873f":"#4a3322");
+const form=mode==="tambah"||!!pilih;
+cari.hidden=daftar.hidden=mode==="tambah";
+t.hidden=d.hidden=c.hidden=!form;
+t.readOnly=d.readOnly=c.readOnly=mode==="hapus";
+judul.textContent=mode==="tambah"?"Tambah kata":pilih?(mode==="edit"?"Edit: ":"Hapus: ")+pilih.t:"Cari dan pilih kata";
+simpan.hidden=mode==="hapus"||!form;
+hapus.hidden=mode!=="hapus"||!pilih;
+batal.hidden=!pilih;
+}
+atur();
 </script>
