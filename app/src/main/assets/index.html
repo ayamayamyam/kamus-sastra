@@ -150,6 +150,11 @@ const URL_DATA="__URL_DATA__";
 if(URL_DATA.startsWith("http"))fetch(URL_DATA,{cache:"no-store"}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(a=>{if(pakai(a)){try{localStorage.setItem("data",JSON.stringify(a))}catch(e){}route()}}).catch(()=>{});
 setTimeout(()=>{const s=$("#splash");if(s){s.style.opacity=0;setTimeout(()=>s.remove(),500)}},1300);
 if("serviceWorker" in navigator&&/^https?:$/.test(location.protocol))navigator.serviceWorker.register("sw.js").catch(()=>{});
+const rb=document.createElement("button");rb.textContent="⟳";rb.style.fontSize="26px";
+rb.onclick=async()=>{rb.disabled=true;rb.textContent="…";
+try{const r=await fetch(URL_DATA+"?t="+Date.now(),{cache:"no-store"});if(!r.ok)throw 0;const a=await r.json();if(!pakai(a))throw 0;try{localStorage.setItem("data",JSON.stringify(a))}catch(e){}route();rb.textContent="✓"}catch(e){rb.textContent="✗"}
+setTimeout(()=>{rb.textContent="⟳";rb.disabled=false},1500)};
+document.querySelector("header").appendChild(rb);
 </script>
 </body>
 </html>

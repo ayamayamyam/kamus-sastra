@@ -14,6 +14,7 @@ details{margin-bottom:8px}
 <details id="akun"><summary>Pengaturan akun</summary>
 <input id="repo" placeholder="username/nama-repo"><input id="token" type="password" placeholder="Token GitHub">
 <button id="muat">Simpan dan muat</button></details>
+<button id="segar">⟳ Refresh daftar</button>
 <p id="status"></p>
 <input id="cari" placeholder="Cari kata untuk diedit atau dihapus">
 <div id="daftar"></div>
@@ -81,5 +82,5 @@ hapus.onclick=()=>{
   if(!yakin){yakin=true;hapus.textContent="Yakin hapus “"+pilih.t+"”? Tekan lagi";return}
   return ubah("Hapus: "+pilih.t,(list,i)=>list.splice(i,1));
 };
-batal.onclick=()=>isi(null);cari.oninput=tampil;muat.onclick=muatData;muatData();
+batal.onclick=()=>isi(null);cari.oninput=tampil;muat.onclick=muatData;segar.onclick=muatData;muatData();
 </script>
